@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Q1 2026 — Business Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--surface:#161b24;--surface2:#1c2333;--surface3:#222a3a;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#e2e8f0;--muted:#8892a4;--dim:#555f6e;
+  --blue:#4f8ef7;--green:#34d399;--red:#f87171;--amber:#fbbf24;--pink:#f472b6;--purple:#a78bfa;--teal:#2dd4bf;
+  --jan:#a78bfa;--feb:#2dd4bf;--mar:#f59e0b;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh}
+
+.header{padding:28px 36px 20px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.header h1{font-size:26px;font-weight:600;letter-spacing:-0.5px}
+.header p{color:var(--muted);font-size:13px;margin-top:3px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;letter-spacing:0.04em}
+.badge.jan{background:rgba(167,139,250,0.2);color:var(--jan);border:1px solid rgba(167,139,250,0.3)}
+.badge.feb{background:rgba(45,212,191,0.2);color:var(--feb);border:1px solid rgba(45,212,191,0.3)}
+.badge.mar{background:rgba(245,158,11,0.2);color:var(--mar);border:1px solid rgba(245,158,11,0.3)}
+.badge.q1{background:rgba(79,142,247,0.15);color:var(--blue);border:1px solid rgba(79,142,247,0.3)}
+
+.nav{display:flex;gap:2px;padding:0 36px;border-bottom:1px solid var(--border);overflow-x:auto}
+.nav-tab{padding:12px 18px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;font-family:var(--font);transition:all 0.15s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+.content{padding:28px 36px;max-width:1400px}
+.section{display:none}.section.active{display:block}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:28px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:6px}
+.kpi-value{font-size:22px;font-weight:600;font-family:var(--mono);letter-spacing:-0.5px;color:var(--text)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.kpi.green .kpi-value{color:var(--green)}.kpi.red .kpi-value{color:var(--red)}
+.kpi.blue .kpi-value{color:var(--blue)}.kpi.amber .kpi-value{color:var(--amber)}
+.kpi.purple .kpi-value{color:var(--purple)}.kpi.teal .kpi-value{color:var(--teal)}
+
+.month-compare{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.month-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.month-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.month-card.jan::before{background:var(--jan)}.month-card.feb::before{background:var(--feb)}.month-card.mar::before{background:var(--mar)}
+.month-name{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px}
+.month-card.jan .month-name{color:var(--jan)}.month-card.feb .month-name{color:var(--feb)}.month-card.mar .month-name{color:var(--mar)}
+.month-stat{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--border)}
+.month-stat:last-child{border-bottom:none}
+.ms-label{font-size:12px;color:var(--muted)}.ms-value{font-size:13px;font-weight:500;font-family:var(--mono)}
+.ms-value.up{color:var(--green)}.ms-value.down{color:var(--red)}
+.ms-delta{font-size:10px;margin-left:6px}
+.delta-up{color:var(--green)}.delta-down{color:var(--red)}
+
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:18px}
+.chart-card h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);margin-bottom:14px}
+.chart-wrap{position:relative;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px}
+.li{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.ld{width:10px;height:10px;border-radius:2px}
+.ld.dashed{border:1.5px dashed currentColor;background:transparent}
+
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:24px}
+.insight{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:15px 17px;border-left:3px solid var(--green)}
+.insight.warn{border-left-color:var(--amber)}.insight.bad{border-left-color:var(--red)}.insight.info{border-left-color:var(--blue)}.insight.purple{border-left-color:var(--purple)}
+.itag{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.09em;color:var(--muted);margin-bottom:5px}
+.insight p{font-size:13px;color:var(--text);line-height:1.6}
+
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:18px}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th{font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);font-weight:500;padding:12px 14px;text-align:right;border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap}
+th:first-child,th:nth-child(2){text-align:left}
+td{padding:10px 14px;text-align:right;color:var(--text);font-size:12px;border-bottom:1px solid var(--border);font-family:var(--mono)}
+td:first-child{text-align:left;font-family:var(--font);color:var(--muted);font-size:11px}
+td:nth-child(2){text-align:left}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+tfoot td{font-weight:600;color:var(--text);background:var(--surface3);border-top:1px solid var(--border2)}
+.month-sep{background:var(--surface2)!important}
+.month-sep td{color:var(--muted)!important;font-size:11px!important;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid var(--border2)!important}
+
+.proj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.proj-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+.proj-card.featured{border-color:var(--blue)}
+.proj-name{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px}
+.proj-val{font-size:28px;font-weight:600;font-family:var(--mono);margin-bottom:6px}
+.proj-card.s1 .proj-val{color:var(--muted)}.proj-card.s2 .proj-val{color:var(--blue)}.proj-card.s3 .proj-val{color:var(--green)}
+.proj-sub{font-size:12px;color:var(--muted)}
+.proj-note{font-size:12px;color:var(--dim);margin-top:10px;font-style:italic}
+
+.trend-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:12px;font-weight:500}
+.trend-up{background:rgba(52,211,153,0.15);color:var(--green)}.trend-down{background:rgba(248,113,113,0.15);color:var(--red)}
+
+@media(max-width:900px){
+  .header,.nav,.content{padding-left:18px;padding-right:18px}
+  .grid2,.grid3,.month-compare,.proj-grid{grid-template-columns:1fr}
+}
+
+/* ── DATA ENTRY MODAL ───────────────────────────────────────────────── */
+.add-btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);display:flex;align-items:center;gap:6px;transition:opacity 0.15s}
+.add-btn:hover{opacity:0.85}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;padding:28px}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:4px}
+.modal p.sub{font-size:12px;color:var(--muted);margin-bottom:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--muted);font-weight:600}
+.form-group input,.form-group select{background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:9px 11px;color:var(--text);font-size:13px;font-family:var(--mono);outline:none;transition:border-color 0.15s}
+.form-group input:focus,.form-group select:focus{border-color:var(--blue)}
+.form-group select{font-family:var(--font)}
+.form-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+.btn-cancel{background:var(--surface2);border:1px solid var(--border2);color:var(--muted);border-radius:7px;padding:9px 18px;font-size:13px;cursor:pointer;font-family:var(--font)}
+.btn-cancel:hover{color:var(--text)}
+.btn-save{background:var(--blue);border:none;color:#fff;border-radius:7px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.btn-save:hover{opacity:0.85}
+.toast{position:fixed;bottom:28px;right:28px;background:var(--green);color:#0d1117;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;z-index:2000;opacity:0;transform:translateY(8px);transition:all 0.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.form-section-title{grid-column:1/-1;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:var(--blue);padding-top:6px;border-top:1px solid var(--border)}
+.del-btn{background:rgba(248,113,113,0.15);color:var(--red);border:1px solid rgba(248,113,113,0.3);border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;font-family:var(--font)}
+.del-btn:hover{background:rgba(248,113,113,0.25)}
+.data-notice{background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);margin-bottom:16px}
+.data-notice strong{color:var(--blue)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>2026 Business Dashboard</h1>
+    <p>January · February · March · April — Daily analysis, trends &amp; projections</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div class="badges">
+      <span class="badge jan">January</span>
+      <span class="badge feb">February</span>
+      <span class="badge mar">March</span>
+      <span class="badge" style="background:rgba(79,142,247,0.2);color:#4f8ef7;border:1px solid rgba(79,142,247,0.3)">April</span>
+      <span class="badge q1">Q1 + Apr</span>
+    </div>
+    <button class="add-btn" onclick="openModal()">&#xFF0B; Add Day</button>
+  </div>
+</div>
+
+<!-- DATA ENTRY MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2>Add / Edit Daily Data</h2>
+    <p class="sub">Enter figures for a new day. All data is saved in your browser and persists across sessions.</p>
+    <div class="data-notice">&#x1F4BE; <strong>Auto-saved locally</strong> — data stays in this browser. Use the <strong>Export JSON</strong> button to back it up.</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Date</label>
+        <input type="date" id="f_date">
+      </div>
+      <div class="form-section-title">Financial</div>
+      <div class="form-group"><label>Deposits (EUR)</label><input type="number" id="f_dep" placeholder="e.g. 18500"></div>
+      <div class="form-group"><label>Withdrawals (EUR)</label><input type="number" id="f_wdw" placeholder="e.g. 12300"></div>
+      <div class="form-group"><label>Avg Deposit (EUR)</label><input type="number" id="f_avg" placeholder="e.g. 40.50" step="0.01"></div>
+      <div class="form-group"><label>Total Transactions</label><input type="number" id="f_txn" placeholder="e.g. 410"></div>
+      <div class="form-section-title">Players</div>
+      <div class="form-group"><label>FTDs Total</label><input type="number" id="f_ftd" placeholder="e.g. 75"></div>
+      <div class="form-group"><label>B-Tag FTDs</label><input type="number" id="f_btag" placeholder="e.g. 52"></div>
+      <div class="form-group"><label>No-Tag FTDs</label><input type="number" id="f_nbtag" placeholder="e.g. 23"></div>
+      <div class="form-group"><label>Registrations</label><input type="number" id="f_reg" placeholder="e.g. 185"></div>
+      <div class="form-group"><label>Closed Accounts</label><input type="number" id="f_closed" placeholder="e.g. 30"></div>
+      <div class="form-section-title">Payment Methods (transactions)</div>
+      <div class="form-group"><label>Safecharge</label><input type="number" id="f_sc" placeholder="e.g. 230"></div>
+      <div class="form-group"><label>Apple Pay</label><input type="number" id="f_ap" placeholder="e.g. 155"></div>
+      <div class="form-group"><label>G-Pay</label><input type="number" id="f_gp" placeholder="e.g. 15"></div>
+      <div class="form-group"><label>Skrill / Neteller</label><input type="number" id="f_sk" placeholder="e.g. 0"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-cancel" onclick="exportJSON()" style="color:var(--amber)">Export JSON Backup</button>
+      <button class="btn-save" onclick="saveEntry()">Save Day</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="nav">
+  <button class="nav-tab active" onclick="showTab('overview',this)">Q1 Overview</button>
+  <button class="nav-tab" onclick="showTab('monthly',this)">Month vs Month</button>
+  <button class="nav-tab" onclick="showTab('revenue',this)">Revenue &amp; GGR</button>
+  <button class="nav-tab" onclick="showTab('players',this)">Players &amp; FTDs</button>
+  <button class="nav-tab" onclick="showTab('payments',this)">Payments</button>
+  <button class="nav-tab" onclick="showTab('projections',this)">Q2 Projections</button>
+  <button class="nav-tab" onclick="showTab('daily',this)">Daily Table</button>
+</div>
+
+<div class="content">
+
+<!-- Q1 OVERVIEW -->
+<div class="section active" id="tab-overview">
+
+  <!-- Latest Day Snapshot (hidden until data added) -->
+  <div id="latestDayPanel" style="display:none;background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:20px 24px;margin-bottom:22px;position:relative;overflow:hidden">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--teal))"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:var(--blue)">Latest Day Added</div>
+        <div id="ld-date" style="font-size:18px;font-weight:600;margin-top:2px"></div>
+      </div>
+      <button class="add-btn" onclick="openModal()" style="font-size:12px;padding:7px 14px">＋ Update Today</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
+      <div class="kpi blue" style="margin:0"><div class="kpi-label">Deposits</div><div class="kpi-value" id="ld-dep" style="font-size:18px"></div></div>
+      <div class="kpi" style="margin:0"><div class="kpi-label">Withdrawals</div><div class="kpi-value" id="ld-wdw" style="font-size:18px"></div></div>
+      <div class="kpi green" style="margin:0"><div class="kpi-label">GGR</div><div class="kpi-value" id="ld-ggr" style="font-size:18px"></div></div>
+      <div class="kpi amber" style="margin:0"><div class="kpi-label">FTDs</div><div class="kpi-value" id="ld-ftd" style="font-size:18px"></div></div>
+      <div class="kpi purple" style="margin:0"><div class="kpi-label">Registrations</div><div class="kpi-value" id="ld-reg" style="font-size:18px"></div></div>
+      <div class="kpi teal" style="margin:0"><div class="kpi-label">Transactions</div><div class="kpi-value" id="ld-txn" style="font-size:18px"></div></div>
+      <div class="kpi" style="margin:0"><div class="kpi-label">Avg Deposit</div><div class="kpi-value" id="ld-avg" style="font-size:18px"></div></div>
+      <div class="kpi red" style="margin:0"><div class="kpi-label">Closed</div><div class="kpi-value" id="ld-closed" style="font-size:18px"></div></div>
+    </div>
+  </div>
+
+  <div id="overviewKpiGrid" class="kpi-grid">
+    <div class="kpi blue"><div class="kpi-label">Total Deposits</div><div class="kpi-value" id="kpi-dep">€1.37M</div><div class="kpi-sub" id="kpi-dep-sub">Jan+Feb+Mar combined</div></div>
+    <div class="kpi"><div class="kpi-label">Total Withdrawals</div><div class="kpi-value" id="kpi-wdw">€1.20M</div><div class="kpi-sub" id="kpi-wdw-sub">87.5% of deposits</div></div>
+    <div class="kpi green"><div class="kpi-label">Total GGR</div><div class="kpi-value" id="kpi-ggr">€237K</div><div class="kpi-sub" id="kpi-ggr-sub">17.3% blended margin</div></div>
+    <div class="kpi amber"><div class="kpi-label">Total FTDs</div><div class="kpi-value" id="kpi-ftd">6,941</div><div class="kpi-sub" id="kpi-ftd-sub">19% avg conversion</div></div>
+    <div class="kpi purple"><div class="kpi-label">Total Registrations</div><div class="kpi-value" id="kpi-reg">17,922</div><div class="kpi-sub" id="kpi-reg-sub">198/day average</div></div>
+    <div class="kpi"><div class="kpi-label">Total Transactions</div><div class="kpi-value" id="kpi-txn">36,031</div><div class="kpi-sub" id="kpi-txn-sub">399/day average</div></div>
+    <div class="kpi teal"><div class="kpi-label">Avg Deposit</div><div class="kpi-value" id="kpi-avg">~€40</div><div class="kpi-sub">stable overall</div></div>
+    <div class="kpi red"><div class="kpi-label">Closed Accounts</div><div class="kpi-value" id="kpi-closed">2,967</div><div class="kpi-sub" id="kpi-closed-sub">16% avg churn</div></div>
+  </div>
+
+  <div id="monthCompareGrid" class="month-compare">
+    <div class="month-card jan">
+      <div class="month-name">January — 31 days</div>
+      <div class="month-stat"><span class="ms-label">Deposits</span><span class="ms-value">€536,189</span></div>
+      <div class="month-stat"><span class="ms-label">Withdrawals</span><span class="ms-value">€406,563</span></div>
+      <div class="month-stat"><span class="ms-label">GGR</span><span class="ms-value up">€89,582</span></div>
+      <div class="month-stat"><span class="ms-label">FTDs</span><span class="ms-value">2,692</span></div>
+      <div class="month-stat"><span class="ms-label">Registrations</span><span class="ms-value">7,059</span></div>
+      <div class="month-stat"><span class="ms-label">Avg GGR/day</span><span class="ms-value">€2,890</span></div>
+      <div class="month-stat"><span class="ms-label">Negative GGR days</span><span class="ms-value down">7 / 31</span></div>
+    </div>
+    <div class="month-card feb">
+      <div class="month-name">February — 28 days</div>
+      <div class="month-stat"><span class="ms-label">Deposits</span><span class="ms-value">€476,461 <span class="delta-down">▼11%</span></span></div>
+      <div class="month-stat"><span class="ms-label">Withdrawals</span><span class="ms-value">€394,330</span></div>
+      <div class="month-stat"><span class="ms-label">GGR</span><span class="ms-value up">€64,152 <span class="delta-down">▼28%</span></span></div>
+      <div class="month-stat"><span class="ms-label">FTDs</span><span class="ms-value">2,073 <span class="delta-down">▼23%</span></span></div>
+      <div class="month-stat"><span class="ms-label">Registrations</span><span class="ms-value">5,142 <span class="delta-down">▼27%</span></span></div>
+      <div class="month-stat"><span class="ms-label">Avg GGR/day</span><span class="ms-value">€2,291</span></div>
+      <div class="month-stat"><span class="ms-label">Negative GGR days</span><span class="ms-value down">10 / 28</span></div>
+    </div>
+    <div class="month-card mar">
+      <div class="month-name">March — 31 days</div>
+      <div class="month-stat"><span class="ms-label">Deposits</span><span class="ms-value">€471,373 <span class="delta-down">▼1%</span></span></div>
+      <div class="month-stat"><span class="ms-label">Withdrawals</span><span class="ms-value">€402,370</span></div>
+      <div class="month-stat"><span class="ms-label">GGR</span><span class="ms-value up">€83,352 <span class="delta-up">▲30%</span></span></div>
+      <div class="month-stat"><span class="ms-label">FTDs</span><span class="ms-value">2,176 <span class="delta-up">▲5%</span></span></div>
+      <div class="month-stat"><span class="ms-label">Registrations</span><span class="ms-value">5,721 <span class="delta-up">▲11%</span></span></div>
+      <div class="month-stat"><span class="ms-label">Avg GGR/day</span><span class="ms-value">€2,689</span></div>
+      <div class="month-stat"><span class="ms-label">Negative GGR days</span><span class="ms-value down">7 / 31</span></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Q1 Monthly GGR — daily view (all 90 days)</h3>
+    <div class="legend">
+      <div class="li"><span class="ld" style="background:var(--jan)"></span>January</div>
+      <div class="li"><span class="ld" style="background:var(--feb)"></span>February</div>
+      <div class="li"><span class="ld" style="background:var(--mar)"></span>March</div>
+    </div>
+    <div class="chart-wrap" style="height:280px"><canvas id="q1GgrChart"></canvas></div>
+  </div>
+
+  <div class="insight-grid">
+    <div class="insight info"><div class="itag">Q1 story</div><p>January was the strongest month by GGR (€89.6K) and volume. February dipped sharply — partly due to 3 fewer days but also more negative GGR days (10). March recovered well with GGR up 30% vs February.</p></div>
+    <div class="insight"><div class="itag">Positive trend</div><p>GGR margin improved: Jan 16.7% → Feb 13.5% → Mar 17.7%. March's margin is the strongest of Q1, suggesting better risk/withdrawal management in the second half of the month.</p></div>
+    <div class="insight warn"><div class="itag">Feb dip explained</div><p>February had 10 negative GGR days (36% of the month) vs January's 7 (23%). High withdrawal days on 11 Feb (€22.1K) and 18 Feb (€16.8K) with lower deposits drove the underperformance.</p></div>
+    <div class="insight bad"><div class="itag">Churn concern</div><p>~2,967 accounts closed across Q1 at a consistent 16–17% rate. This hasn't improved through the quarter — a structured retention programme is needed before Q2.</p></div>
+  </div>
+</div>
+
+<!-- MONTH VS MONTH -->
+<div class="section" id="tab-monthly">
+  <div class="chart-card">
+    <h3>Monthly deposits, withdrawals &amp; GGR</h3>
+    <div class="legend">
+      <div class="li"><span class="ld" style="background:var(--blue)"></span>Deposits</div>
+      <div class="li"><span class="ld" style="background:var(--pink)"></span>Withdrawals</div>
+      <div class="li"><span class="ld" style="background:var(--green)"></span>GGR</div>
+    </div>
+    <div class="chart-wrap" style="height:300px"><canvas id="monthlyBarChart"></canvas></div>
+  </div>
+
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Daily avg GGR per month</h3>
+      <div class="chart-wrap" style="height:220px"><canvas id="avgGgrChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>GGR margin % per month</h3>
+      <div class="chart-wrap" style="height:220px"><canvas id="marginChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Monthly FTDs (B-Tag vs No-Tag)</h3>
+      <div class="legend">
+        <div class="li"><span class="ld" style="background:var(--blue)"></span>B-Tag</div>
+        <div class="li"><span class="ld" style="background:var(--amber)"></span>No-Tag</div>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="monthlyFtdChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Monthly registrations vs FTDs</h3>
+      <div class="legend">
+        <div class="li"><span class="ld" style="background:var(--purple)"></span>Registrations</div>
+        <div class="li"><span class="ld" style="background:var(--teal)"></span>FTDs</div>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="monthlyRegChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight-grid">
+    <div class="insight info"><div class="itag">Deposit plateau</div><p>Deposits fell 11% Jan→Feb but stabilised in March (only −1% vs Feb). The business appears to have found a natural deposit floor around €470–480K/month.</p></div>
+    <div class="insight"><div class="itag">GGR recovery</div><p>March GGR bounced 30% vs February's low, recovering close to January levels (€83K vs €90K) despite similar deposit volumes — improved margin efficiency is the key driver.</p></div>
+    <div class="insight warn"><div class="itag">Registration decline</div><p>Registrations dropped 27% from Jan (7,059) to Feb (5,142) and only partly recovered in Mar (5,721 / +11%). New player acquisition needs a push in Q2.</p></div>
+    <div class="insight purple"><div class="itag">B-Tag holding strong</div><p>B-Tag FTDs remain dominant at 68–71% of all FTDs across every month. Affiliate and tracked marketing channels are the most reliable acquisition source.</p></div>
+  </div>
+</div>
+
+<!-- REVENUE & GGR -->
+<div class="section" id="tab-revenue">
+  <div class="kpi-grid">
+    <div class="kpi green"><div class="kpi-label">Q1 GGR</div><div class="kpi-value">€237K</div><div class="kpi-sub">€236,086 total</div></div>
+    <div class="kpi blue"><div class="kpi-label">Best Month</div><div class="kpi-value">€89.6K</div><div class="kpi-sub">January</div></div>
+    <div class="kpi"><div class="kpi-label">Avg Daily GGR</div><div class="kpi-value">€2,623</div><div class="kpi-sub">across 90 days</div></div>
+    <div class="kpi green"><div class="kpi-label">Best Single Day</div><div class="kpi-value">€12,505</div><div class="kpi-sub">25 March</div></div>
+    <div class="kpi red"><div class="kpi-label">Worst Single Day</div><div class="kpi-value">−€11,991</div><div class="kpi-sub">19 March</div></div>
+    <div class="kpi amber"><div class="kpi-label">Negative GGR Days</div><div class="kpi-value">24/90</div><div class="kpi-sub">27% of all days</div></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Daily GGR — all Q1 (positive vs negative)</h3>
+    <div class="legend">
+      <div class="li"><span class="ld" style="background:var(--green)"></span>Positive GGR</div>
+      <div class="li"><span class="ld" style="background:var(--red)"></span>Negative GGR</div>
+    </div>
+    <div class="chart-wrap" style="height:280px"><canvas id="allGgrBars"></canvas></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Cumulative Q1 GGR growth</h3>
+    <div class="chart-wrap" style="height:240px"><canvas id="cumulChart"></canvas></div>
+  </div>
+
+  <div class="insight-grid">
+    <div class="insight"><div class="itag">Cumulative shape</div><p>GGR built to ~€90K by end-Jan, dipped in Feb to ~€154K cumulative, then pushed strongly through March to close Q1 at €236K. The Feb plateau is the key drag.</p></div>
+    <div class="insight warn"><div class="itag">Withdrawal spikes</div><p>The worst GGR days across Q1 are all withdrawal-driven: 19 Mar (€26.2K WD), 30 Jan (€25.8K deposit but recovered), 11 Feb (€22.1K WD). Managing large withdrawals is the #1 P&amp;L risk.</p></div>
+    <div class="insight info"><div class="itag">Best weeks</div><p>Best 5-day windows: 9–13 Mar (€27.7K GGR), 17–21 Jan (€34.2K GGR), 25–30 Jan (€26K GGR). These suggest campaign-driven peaks — replicating them in Q2 is the growth lever.</p></div>
+  </div>
+</div>
+
+<!-- PLAYERS & FTDs -->
+<div class="section" id="tab-players">
+  <div class="kpi-grid">
+    <div class="kpi purple"><div class="kpi-label">Q1 Registrations</div><div class="kpi-value">17,922</div><div class="kpi-sub">avg 199/day</div></div>
+    <div class="kpi amber"><div class="kpi-label">Q1 FTDs</div><div class="kpi-value">6,941</div><div class="kpi-sub">avg 77/day</div></div>
+    <div class="kpi blue"><div class="kpi-label">B-Tag FTDs</div><div class="kpi-value">4,718</div><div class="kpi-sub">68% of all FTDs</div></div>
+    <div class="kpi"><div class="kpi-label">No-Tag FTDs</div><div class="kpi-value">2,223</div><div class="kpi-sub">32% of all FTDs</div></div>
+    <div class="kpi teal"><div class="kpi-label">Avg FTD Conversion</div><div class="kpi-value">19%</div><div class="kpi-sub">consistent Q1</div></div>
+    <div class="kpi red"><div class="kpi-label">Closed Accounts</div><div class="kpi-value">2,967</div><div class="kpi-sub">16% avg rate</div></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Daily FTDs — all Q1 (B-Tag vs No-Tag stacked)</h3>
+    <div class="legend">
+      <div class="li"><span class="ld" style="background:var(--blue)"></span>B-Tag FTDs</div>
+      <div class="li"><span class="ld" style="background:var(--amber)"></span>No-Tag FTDs</div>
+    </div>
+    <div class="chart-wrap" style="height:260px"><canvas id="allFtdChart"></canvas></div>
+  </div>
+
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Registrations vs FTDs — all Q1</h3>
+      <div class="legend">
+        <div class="li"><span class="ld" style="background:var(--purple)"></span>Registrations</div>
+        <div class="li"><span class="ld" style="background:var(--teal)"></span>FTDs</div>
+      </div>
+      <div class="chart-wrap" style="height:240px"><canvas id="allRegChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Daily closed accounts — all Q1</h3>
+      <div class="chart-wrap" style="height:240px"><canvas id="closedChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight-grid">
+    <div class="insight"><div class="itag">Conversion consistency</div><p>FTD/registration conversion held steady at 19% across all three months — a healthy and stable signal. The volume drop in Feb is purely acquisition-driven, not conversion-driven.</p></div>
+    <div class="insight warn"><div class="itag">Jan was peak acquisition</div><p>January's 7,059 registrations and 2,692 FTDs are 23–38% higher than Feb and March. Either January had a major push (New Year) or acquisition activity dropped off significantly.</p></div>
+    <div class="insight bad"><div class="itag">Churn flat all quarter</div><p>Account closure rate has not improved: Jan 17%, Feb ~16%, Mar 16%. With ~79 closures/day across Q1, this is eroding the player base without any visible remediation.</p></div>
+  </div>
+</div>
+
+<!-- PAYMENTS -->
+<div class="section" id="tab-payments">
+  <div class="kpi-grid">
+    <div class="kpi blue"><div class="kpi-label">Safecharge Q1</div><div class="kpi-value">20,537</div><div class="kpi-sub">57% of Q1 txns</div></div>
+    <div class="kpi green"><div class="kpi-label">Apple Pay Q1</div><div class="kpi-value">12,738</div><div class="kpi-sub">35% of Q1 txns</div></div>
+    <div class="kpi amber"><div class="kpi-label">G-Pay Q1</div><div class="kpi-value">1,408</div><div class="kpi-sub">4% of Q1 txns</div></div>
+    <div class="kpi purple"><div class="kpi-label">Neteller Q1</div><div class="kpi-value">72</div><div class="kpi-sub">Jan+Feb only</div></div>
+    <div class="kpi teal"><div class="kpi-label">Skrill Q1</div><div class="kpi-value">294</div><div class="kpi-sub">Jan+Feb only</div></div>
+    <div class="kpi"><div class="kpi-label">Total Q1 Txns</div><div class="kpi-value">36,031</div><div class="kpi-sub">avg 400/day</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Payment method split — Q1 total</h3>
+      <div class="chart-wrap" style="height:270px"><canvas id="payPieChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Payment method by month (transactions)</h3>
+      <div class="legend">
+        <div class="li"><span class="ld" style="background:var(--blue)"></span>Safecharge</div>
+        <div class="li"><span class="ld" style="background:var(--green)"></span>Apple Pay</div>
+        <div class="li"><span class="ld" style="background:var(--amber)"></span>G-Pay</div>
+        <div class="li"><span class="ld" style="background:var(--purple)"></span>Neteller+Skrill</div>
+      </div>
+      <div class="chart-wrap" style="height:270px"><canvas id="payByMonthChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Daily average deposit value — all Q1</h3>
+    <div class="chart-wrap" style="height:220px"><canvas id="avgDepChart"></canvas></div>
+  </div>
+
+  <div class="insight-grid">
+    <div class="insight info"><div class="itag">Apple Pay trend</div><p>Apple Pay grew from 31% of transactions in January (4,309/13,811) to 38% in March (4,370/11,588). This channel is gaining share every month and should be a Q2 priority.</p></div>
+    <div class="insight warn"><div class="itag">Neteller &amp; Skrill gone</div><p>Both methods appear only in January and partially in February, then disappear entirely in March. If this was a planned removal, ensure no high-value depositors were lost in the transition.</p></div>
+    <div class="insight"><div class="itag">Avg deposit stable</div><p>Average deposit value has held around €38–44 across Q1 with no systemic drift — player spending behaviour is consistent. Spikes on individual days (€57–63) are outlier high-roller sessions.</p></div>
+  </div>
+</div>
+
+<!-- PROJECTIONS -->
+<div class="section" id="tab-projections">
+  <div class="insight-grid">
+    <div class="insight info"><div class="itag">Methodology</div><p>Q2 projections use the Q1 trend: Jan €89.6K → Feb €64.2K → Mar €83.4K. The Q1 average is €78.7K/month. Scenarios apply MoM growth from the March baseline. April has 30 days.</p></div>
+    <div class="insight warn"><div class="itag">Key risk</div><p>February showed how quickly GGR can drop when withdrawals spike. A repeat in Q2 could compress the base scenario by 15–25%. Withdrawal risk management is the biggest lever.</p></div>
+  </div>
+
+  <div class="proj-grid">
+    <div class="proj-card s1">
+      <div class="proj-name">Conservative — flat Q1 avg</div>
+      <div class="proj-val">€78.7K</div>
+      <div class="proj-sub">April estimate</div>
+    </div>
+    <div class="proj-card s2 featured">
+      <div class="proj-name">Base — +5% from March</div>
+      <div class="proj-val">€84.4K</div>
+      <div class="proj-sub">April estimate</div>
+    </div>
+    <div class="proj-card s3">
+      <div class="proj-name">Optimistic — +12% from March</div>
+      <div class="proj-val">€90.0K</div>
+      <div class="proj-sub">April estimate</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Q1 actuals + Q2 projections (Apr–Jun)</h3>
+    <div class="legend">
+      <div class="li"><span class="ld" style="background:var(--jan)"></span>Jan actual</div>
+      <div class="li"><span class="ld" style="background:var(--feb)"></span>Feb actual</div>
+      <div class="li"><span class="ld" style="background:var(--mar)"></span>Mar actual</div>
+      <div class="li"><span class="ld" style="background:var(--muted)"></span>Conservative</div>
+      <div class="li"><span class="ld" style="background:var(--blue)"></span>Base +5%</div>
+      <div class="li"><span class="ld" style="background:var(--green)"></span>Optimistic +12%</div>
+    </div>
+    <div class="chart-wrap" style="height:300px"><canvas id="projChart"></canvas></div>
+    <p class="proj-note">Q1 actuals shown. Q2 is modelled from March baseline with April adjusted for 30 days (÷31×30).</p>
+  </div>
+
+  <p style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:12px;margin-top:4px">Growth levers to close the gap to €90K+/month</p>
+  <div class="insight-grid">
+    <div class="insight"><div class="itag">Lever 1 — cut negative GGR days</div><p>Q1 had 24 negative GGR days. Cutting to 15 across Q2 could recover €25–35K per month. Focus: withdrawal velocity controls on high-risk days (Fridays, end-of-month).</p></div>
+    <div class="insight"><div class="itag">Lever 2 — reverse the reg decline</div><p>Registrations fell 27% from Jan to Feb. Restoring to 6,500+/month at constant 19% conversion = +200 FTDs/month = meaningful deposit uplift compounding over Q2.</p></div>
+    <div class="insight warn"><div class="itag">Lever 3 — reduce churn to 12%</div><p>At Q1's average 16% closure rate, ~79 accounts close daily. Moving to 12% saves ~30 accounts/day — roughly 900 retained players/month joining the active base.</p></div>
+    <div class="insight info"><div class="itag">Lever 4 — scale Apple Pay</div><p>Apple Pay is growing to 38% of transactions. A targeted iOS campaign could push this to 45%+ — higher mobile conversion typically drives smaller but more frequent deposits, improving daily floor.</p></div>
+  </div>
+</div>
+
+<!-- DAILY TABLE -->
+<div class="section" id="tab-daily">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Month</th><th>Date</th><th>Deposits</th><th>Withdrawals</th><th>GGR</th>
+        <th>FTDs</th><th>B-Tag</th><th>No-Tag</th><th>Regs</th><th>Avg Dep</th><th>Txns</th><th>Closed</th>
+      </tr></thead>
+      <tbody id="allDailyBody"></tbody>
+      <tfoot><tr>
+        <td colspan="2">Q1 Totals</td>
+        <td>€1,484,024</td><td>€1,203,263</td><td class="pos">€236,086</td>
+        <td>6,941</td><td>4,718</td><td>2,223</td><td>17,922</td><td>~€40</td><td>36,031</td><td>2,967</td>
+      </tr></tfoot>
+    </table>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const JAN = [
+  {d:'01 Jan',dep:22998,wdw:21973,ggr:76,ftd:70,btag:52,nbtag:18,reg:263,avg:38.59,txn:596,sc:339,gp:37,ap:202,closed:41},
+  {d:'02 Jan',dep:22935,wdw:21518,ggr:-1491,ftd:73,btag:47,nbtag:26,reg:215,avg:45.06,txn:509,sc:294,gp:47,ap:163,closed:34},
+  {d:'03 Jan',dep:17190,wdw:10937,ggr:6516,ftd:81,btag:59,nbtag:22,reg:275,avg:31.83,txn:540,sc:299,gp:42,ap:185,closed:41},
+  {d:'04 Jan',dep:15171,wdw:18847,ggr:995,ftd:78,btag:55,nbtag:23,reg:238,avg:39.20,txn:387,sc:244,gp:23,ap:114,closed:42},
+  {d:'05 Jan',dep:8757,wdw:10875,ggr:-1251,ftd:57,btag:34,nbtag:23,reg:196,avg:26.46,txn:331,sc:188,gp:16,ap:105,closed:29},
+  {d:'06 Jan',dep:19030,wdw:16773,ggr:1479,ftd:70,btag:48,nbtag:22,reg:192,avg:41.10,txn:463,sc:283,gp:47,ap:123,closed:22},
+  {d:'07 Jan',dep:18748,wdw:15397,ggr:3651,ftd:101,btag:54,nbtag:47,reg:243,avg:42.42,txn:442,sc:273,gp:41,ap:123,closed:35},
+  {d:'08 Jan',dep:20047,wdw:14519,ggr:6164,ftd:114,btag:78,nbtag:36,reg:280,avg:42.74,txn:469,sc:305,gp:22,ap:131,closed:22},
+  {d:'09 Jan',dep:19884,wdw:17274,ggr:2756,ftd:105,btag:71,nbtag:34,reg:310,avg:42.40,txn:469,sc:275,gp:18,ap:169,closed:40},
+  {d:'10 Jan',dep:24849,wdw:20982,ggr:1943,ftd:95,btag:67,nbtag:28,reg:283,avg:53.79,txn:462,sc:271,gp:15,ap:164,closed:52},
+  {d:'11 Jan',dep:27705,wdw:17743,ggr:11397,ftd:100,btag:73,nbtag:27,reg:294,avg:62.68,txn:442,sc:272,gp:22,ap:128,closed:50},
+  {d:'12 Jan',dep:16530,wdw:10845,ggr:7371,ftd:123,btag:73,nbtag:50,reg:269,avg:40.92,txn:404,sc:244,gp:30,ap:122,closed:29},
+  {d:'13 Jan',dep:17510,wdw:12953,ggr:6512,ftd:102,btag:76,nbtag:26,reg:252,avg:43.56,txn:402,sc:233,gp:21,ap:133,closed:36},
+  {d:'14 Jan',dep:22475,wdw:16451,ggr:5465,ftd:92,btag:62,nbtag:30,reg:211,avg:63.13,txn:356,sc:196,gp:21,ap:132,closed:34},
+  {d:'15 Jan',dep:12885,wdw:6286,ggr:5954,ftd:79,btag:56,nbtag:23,reg:192,avg:33.13,txn:389,sc:224,gp:29,ap:135,closed:28},
+  {d:'16 Jan',dep:19690,wdw:14678,ggr:6656,ftd:99,btag:67,nbtag:32,reg:235,avg:39.07,txn:504,sc:281,gp:41,ap:168,closed:41},
+  {d:'17 Jan',dep:20844,wdw:9994,ggr:10998,ftd:101,btag:64,nbtag:37,reg:300,avg:42.71,txn:488,sc:283,gp:22,ap:177,closed:57},
+  {d:'18 Jan',dep:15364,wdw:8341,ggr:8323,ftd:90,btag:68,nbtag:22,reg:246,avg:42.44,txn:362,sc:202,gp:33,ap:125,closed:47},
+  {d:'19 Jan',dep:7238,wdw:6307,ggr:2146,ftd:60,btag:45,nbtag:15,reg:171,avg:26.91,txn:269,sc:137,gp:26,ap:97,closed:39},
+  {d:'20 Jan',dep:14854,wdw:12951,ggr:3941,ftd:66,btag:42,nbtag:24,reg:174,avg:39.19,txn:379,sc:211,gp:22,ap:121,closed:26},
+  {d:'21 Jan',dep:12278,wdw:4924,ggr:7271,ftd:62,btag:42,nbtag:20,reg:193,avg:31.81,txn:386,sc:235,gp:40,ap:102,closed:48},
+  {d:'22 Jan',dep:8804,wdw:5620,ggr:2737,ftd:71,btag:42,nbtag:29,reg:195,avg:15.95,txn:552,sc:167,gp:35,ap:81,closed:44},
+  {d:'23 Jan',dep:22069,wdw:20851,ggr:-2,ftd:103,btag:73,nbtag:30,reg:213,avg:37.41,txn:590,sc:319,gp:40,ap:178,closed:42},
+  {d:'24 Jan',dep:25951,wdw:21253,ggr:5850,ftd:115,btag:81,nbtag:34,reg:242,avg:43.99,txn:590,sc:374,gp:49,ap:155,closed:35},
+  {d:'25 Jan',dep:20353,wdw:15930,ggr:4888,ftd:85,btag:61,nbtag:24,reg:195,avg:41.29,txn:493,sc:267,gp:35,ap:181,closed:36},
+  {d:'26 Jan',dep:12520,wdw:16409,ggr:-2230,ftd:64,btag:49,nbtag:15,reg:156,avg:34.88,txn:359,sc:207,gp:29,ap:120,closed:26},
+  {d:'27 Jan',dep:12190,wdw:13617,ggr:-979,ftd:67,btag:48,nbtag:19,reg:188,avg:35.96,txn:339,sc:195,gp:17,ap:119,closed:34},
+  {d:'28 Jan',dep:17332,wdw:11207,ggr:5040,ftd:84,btag:61,nbtag:23,reg:185,avg:40.22,txn:431,sc:272,gp:21,ap:127,closed:39},
+  {d:'29 Jan',dep:15108,wdw:18965,ggr:-5238,ftd:77,btag:53,nbtag:24,reg:179,avg:37.68,txn:401,sc:271,gp:27,ap:99,closed:41},
+  {d:'30 Jan',dep:25547,wdw:10625,ggr:12176,ftd:92,btag:55,nbtag:37,reg:231,avg:55.30,txn:462,sc:268,gp:29,ap:157,closed:49},
+  {d:'31 Jan',dep:20149,wdw:25781,ggr:-1113,ftd:116,btag:78,nbtag:38,reg:243,avg:36.97,txn:545,sc:321,gp:45,ap:173,closed:40},
+];
+
+const FEB = [
+  {d:'01 Feb',dep:23216,wdw:21236,ggr:2977,ftd:84,btag:59,nbtag:25,reg:204,avg:48.17,txn:482,sc:301,gp:41,ap:135,closed:28},
+  {d:'02 Feb',dep:16778,wdw:18687,ggr:-2036,ftd:70,btag:46,nbtag:24,reg:183,avg:49.79,txn:337,sc:200,gp:24,ap:108,closed:29},
+  {d:'03 Feb',dep:14458,wdw:15832,ggr:-119,ftd:73,btag:38,nbtag:35,reg:183,avg:39.29,txn:368,sc:239,gp:24,ap:103,closed:23},
+  {d:'04 Feb',dep:10709,wdw:9147,ggr:-994,ftd:75,btag:53,nbtag:22,reg:181,avg:34.43,txn:311,sc:190,gp:19,ap:99,closed:34},
+  {d:'05 Feb',dep:9420,wdw:7492,ggr:3793,ftd:65,btag:48,nbtag:17,reg:191,avg:32.26,txn:292,sc:189,gp:74,ap:27,closed:30},
+  {d:'06 Feb',dep:15183,wdw:14436,ggr:1782,ftd:83,btag:49,nbtag:34,reg:221,avg:40.17,txn:378,sc:235,gp:30,ap:112,closed:34},
+  {d:'07 Feb',dep:12810,wdw:12480,ggr:-4239,ftd:71,btag:47,nbtag:24,reg:204,avg:37.46,txn:342,sc:182,gp:42,ap:108,closed:40},
+  {d:'08 Feb',dep:12135,wdw:12300,ggr:3612,ftd:72,btag:42,nbtag:30,reg:226,avg:48.35,txn:251,sc:131,gp:17,ap:98,closed:32},
+  {d:'09 Feb',dep:11124,wdw:12335,ggr:-2553,ftd:60,btag:40,nbtag:20,reg:145,avg:46.35,txn:240,sc:134,gp:21,ap:84,closed:24},
+  {d:'10 Feb',dep:13297,wdw:13479,ggr:-2280,ftd:58,btag:39,nbtag:19,reg:156,avg:45.54,txn:292,sc:165,gp:25,ap:99,closed:27},
+  {d:'11 Feb',dep:17756,wdw:22115,ggr:-3907,ftd:65,btag:36,nbtag:29,reg:188,avg:50.73,txn:350,sc:229,gp:12,ap:108,closed:25},
+  {d:'12 Feb',dep:16855,wdw:17837,ggr:-120,ftd:69,btag:44,nbtag:25,reg:158,avg:46.95,txn:359,sc:183,gp:20,ap:154,closed:37},
+  {d:'13 Feb',dep:20277,wdw:12088,ggr:5515,ftd:57,btag:35,nbtag:22,reg:182,avg:51.21,txn:396,sc:234,gp:18,ap:141,closed:38},
+  {d:'14 Feb',dep:20506,wdw:15038,ggr:4177,ftd:66,btag:42,nbtag:24,reg:195,avg:50.76,txn:404,sc:213,gp:28,ap:157,closed:44},
+  {d:'15 Feb',dep:12149,wdw:12385,ggr:2256,ftd:60,btag:42,nbtag:18,reg:192,avg:43.39,txn:280,sc:167,gp:17,ap:89,closed:35},
+  {d:'16 Feb',dep:12865,wdw:10232,ggr:3095,ftd:71,btag:50,nbtag:21,reg:149,avg:39.83,txn:323,sc:149,gp:12,ap:162,closed:22},
+  {d:'17 Feb',dep:15634,wdw:8611,ggr:3218,ftd:75,btag:47,nbtag:28,reg:155,avg:40.40,txn:387,sc:219,gp:26,ap:142,closed:25},
+  {d:'18 Feb',dep:12784,wdw:16849,ggr:-3043,ftd:61,btag:39,nbtag:22,reg:160,avg:45.99,txn:278,sc:144,gp:6,ap:128,closed:34},
+  {d:'19 Feb',dep:19730,wdw:7743,ggr:10535,ftd:67,btag:43,nbtag:24,reg:146,avg:58.03,txn:340,sc:182,gp:29,ap:129,closed:24},
+  {d:'20 Feb',dep:12697,wdw:3848,ggr:5896,ftd:92,btag:63,nbtag:29,reg:200,avg:31.35,txn:405,sc:210,gp:21,ap:174,closed:44},
+  {d:'21 Feb',dep:13838,wdw:10636,ggr:2025,ftd:84,btag:49,nbtag:35,reg:228,avg:36.13,txn:383,sc:192,gp:14,ap:177,closed:35},
+  {d:'22 Feb',dep:12750,wdw:10335,ggr:4321,ftd:60,btag:39,nbtag:21,reg:159,avg:37.72,txn:338,sc:184,gp:12,ap:142,closed:19},
+  {d:'23 Feb',dep:26377,wdw:17597,ggr:6826,ftd:114,btag:66,nbtag:48,reg:177,avg:60.78,txn:434,sc:215,gp:32,ap:187,closed:28},
+  {d:'24 Feb',dep:25694,wdw:18973,ggr:4749,ftd:78,btag:49,nbtag:29,reg:186,avg:50.78,txn:506,sc:269,gp:27,ap:210,closed:24},
+  {d:'25 Feb',dep:19857,wdw:19466,ggr:2651,ftd:91,btag:63,nbtag:28,reg:173,avg:45.65,txn:435,sc:220,gp:19,ap:196,closed:25},
+  {d:'26 Feb',dep:23332,wdw:13606,ggr:8027,ftd:83,btag:57,nbtag:26,reg:183,avg:49.33,txn:473,sc:248,gp:12,ap:213,closed:38},
+  {d:'27 Feb',dep:33400,wdw:18743,ggr:12236,ftd:89,btag:61,nbtag:28,reg:189,avg:52.60,txn:635,sc:323,gp:25,ap:287,closed:44},
+  {d:'28 Feb',dep:20815,wdw:20791,ggr:-4253,ftd:80,btag:60,nbtag:20,reg:228,avg:33.96,txn:613,sc:288,gp:35,ap:290,closed:46},
+];
+
+const MAR = [
+  {d:'01 Mar',dep:18438,wdw:16193,ggr:5628,ftd:54,btag:45,nbtag:9,reg:139,avg:35.53,txn:519,sc:296,gp:14,ap:209,closed:18},
+  {d:'02 Mar',dep:18952,wdw:18759,ggr:5450,ftd:48,btag:29,nbtag:19,reg:116,avg:41.93,txn:452,sc:286,gp:7,ap:159,closed:21},
+  {d:'03 Mar',dep:13906,wdw:7798,ggr:3289,ftd:65,btag:41,nbtag:24,reg:140,avg:35.66,txn:390,sc:201,gp:10,ap:179,closed:26},
+  {d:'04 Mar',dep:16184,wdw:18570,ggr:-1020,ftd:63,btag:36,nbtag:27,reg:135,avg:44.22,txn:366,sc:200,gp:19,ap:147,closed:20},
+  {d:'05 Mar',dep:16463,wdw:12546,ggr:-555,ftd:74,btag:56,nbtag:18,reg:148,avg:45.73,txn:360,sc:214,gp:15,ap:131,closed:20},
+  {d:'06 Mar',dep:13825,wdw:14752,ggr:3887,ftd:62,btag:44,nbtag:18,reg:187,avg:36.10,txn:383,sc:221,gp:18,ap:144,closed:39},
+  {d:'07 Mar',dep:12175,wdw:10128,ggr:1143,ftd:74,btag:59,nbtag:15,reg:165,avg:33.91,txn:359,sc:224,gp:11,ap:124,closed:30},
+  {d:'08 Mar',dep:10122,wdw:12866,ggr:1305,ftd:53,btag:38,nbtag:15,reg:177,avg:31.63,txn:320,sc:173,gp:17,ap:130,closed:20},
+  {d:'09 Mar',dep:12805,wdw:9545,ggr:5413,ftd:113,btag:83,nbtag:30,reg:309,avg:35.08,txn:365,sc:201,gp:17,ap:147,closed:46},
+  {d:'10 Mar',dep:17154,wdw:12706,ggr:4259,ftd:167,btag:125,nbtag:42,reg:415,avg:32.06,txn:535,sc:354,gp:18,ap:163,closed:48},
+  {d:'11 Mar',dep:18519,wdw:12677,ggr:3336,ftd:132,btag:96,nbtag:36,reg:376,avg:40.00,txn:463,sc:300,gp:13,ap:150,closed:60},
+  {d:'12 Mar',dep:14006,wdw:9437,ggr:6274,ftd:106,btag:78,nbtag:28,reg:308,avg:31.34,txn:447,sc:243,gp:19,ap:185,closed:38},
+  {d:'13 Mar',dep:20494,wdw:15376,ggr:8379,ftd:113,btag:80,nbtag:33,reg:327,avg:39.87,txn:514,sc:299,gp:15,ap:200,closed:45},
+  {d:'14 Mar',dep:11295,wdw:6161,ggr:4884,ftd:55,btag:37,nbtag:18,reg:170,avg:30.69,txn:368,sc:196,gp:7,ap:165,closed:32},
+  {d:'15 Mar',dep:9489,wdw:11009,ggr:393,ftd:58,btag:43,nbtag:15,reg:155,avg:30.41,txn:312,sc:148,gp:12,ap:152,closed:22},
+  {d:'16 Mar',dep:8808,wdw:7023,ggr:-312,ftd:38,btag:24,nbtag:14,reg:113,avg:29.96,txn:294,sc:157,gp:6,ap:131,closed:19},
+  {d:'17 Mar',dep:13571,wdw:6489,ggr:7781,ftd:45,btag:32,nbtag:13,reg:122,avg:57.51,txn:236,sc:126,gp:8,ap:102,closed:30},
+  {d:'18 Mar',dep:8417,wdw:8973,ggr:1181,ftd:49,btag:27,nbtag:22,reg:123,avg:28.53,txn:295,sc:172,gp:9,ap:114,closed:26},
+  {d:'19 Mar',dep:14872,wdw:26215,ggr:-11991,ftd:53,btag:39,nbtag:14,reg:139,avg:57.20,txn:260,sc:156,gp:5,ap:99,closed:20},
+  {d:'20 Mar',dep:12892,wdw:10103,ggr:3089,ftd:75,btag:49,nbtag:26,reg:179,avg:40.67,txn:317,sc:180,gp:21,ap:116,closed:38},
+  {d:'21 Mar',dep:15369,wdw:13116,ggr:1340,ftd:60,btag:41,nbtag:19,reg:170,avg:48.18,txn:319,sc:189,gp:13,ap:117,closed:25},
+  {d:'22 Mar',dep:14218,wdw:7246,ggr:5003,ftd:57,btag:35,nbtag:22,reg:161,avg:43.09,txn:330,sc:178,gp:20,ap:132,closed:21},
+  {d:'23 Mar',dep:15081,wdw:19974,ggr:-805,ftd:69,btag:49,nbtag:20,reg:142,avg:44.49,txn:339,sc:211,gp:4,ap:124,closed:22},
+  {d:'24 Mar',dep:21274,wdw:12400,ggr:7801,ftd:81,btag:59,nbtag:22,reg:173,avg:52.14,txn:408,sc:219,gp:14,ap:175,closed:36},
+  {d:'25 Mar',dep:22011,wdw:12064,ggr:12504,ftd:63,btag:43,nbtag:20,reg:147,avg:51.07,txn:431,sc:280,gp:5,ap:146,closed:15},
+  {d:'26 Mar',dep:12898,wdw:11682,ggr:1198,ftd:57,btag:44,nbtag:13,reg:140,avg:45.90,txn:281,sc:170,gp:11,ap:100,closed:19},
+  {d:'27 Mar',dep:20037,wdw:15747,ggr:3321,ftd:56,btag:34,nbtag:22,reg:185,avg:46.60,txn:430,sc:273,gp:20,ap:137,closed:36},
+  {d:'28 Mar',dep:20780,wdw:12508,ggr:7187,ftd:59,btag:50,nbtag:9,reg:185,avg:49.59,txn:419,sc:250,gp:27,ap:142,closed:38},
+  {d:'29 Mar',dep:19632,wdw:23806,ggr:-3081,ftd:86,btag:66,nbtag:20,reg:199,avg:47.08,txn:417,sc:248,gp:33,ap:136,closed:32},
+  {d:'30 Mar',dep:9556,wdw:6594,ggr:3855,ftd:29,btag:22,nbtag:7,reg:118,avg:35.40,txn:270,sc:158,gp:34,ap:78,closed:13},
+  {d:'31 Mar',dep:18116,wdw:19894,ggr:-6793,ftd:62,btag:34,nbtag:28,reg:158,avg:46.57,txn:389,sc:229,gp:24,ap:136,closed:25},
+];
+
+const APR = [
+  {d:'01 Apr',dep:14850.67,wdw:11916.69,ggr:-1770.96,ftd:42,btag:29,nbtag:13,reg:141,avg:63.46,txn:234,sc:234,ap:107,gp:23,sk:0,closed:22},
+  {d:'02 Apr',dep:16273.47,wdw:20048.9,ggr:5555.05,ftd:54,btag:38,nbtag:16,reg:170,avg:77.49,txn:210,sc:210,ap:142,gp:16,sk:0,closed:27},
+  {d:'03 Apr',dep:17636.87,wdw:11256.87,ggr:6132.71,ftd:77,btag:51,nbtag:26,reg:167,avg:83.59,txn:211,sc:211,ap:111,gp:19,sk:0,closed:34},
+  {d:'04 Apr',dep:16897.07,wdw:10134.81,ggr:7039.36,ftd:69,btag:59,nbtag:10,reg:178,avg:79.70,txn:212,sc:212,ap:121,gp:17,sk:0,closed:33},
+  {d:'05 Apr',dep:13195.78,wdw:6661.72,ggr:4612.86,ftd:52,btag:42,nbtag:10,reg:148,avg:62.54,txn:211,sc:211,ap:92,gp:34,sk:0,closed:19},
+  {d:'06 Apr',dep:16368.17,wdw:8891.87,ggr:11006.45,ftd:47,btag:36,nbtag:11,reg:127,avg:120.35,txn:136,sc:136,ap:115,gp:24,sk:0,closed:25},
+  {d:'07 Apr',dep:12009.05,wdw:6749.43,ggr:2711.23,ftd:58,btag:37,nbtag:21,reg:126,avg:60.05,txn:200,sc:200,ap:94,gp:3,sk:0,closed:24},
+  {d:'08 Apr',dep:17654.97,wdw:14370.54,ggr:4501.59,ftd:52,btag:40,nbtag:12,reg:108,avg:83.28,txn:212,sc:212,ap:105,gp:8,sk:0,closed:13},
+  {d:'09 Apr',dep:15005.3,wdw:13707.55,ggr:1520.13,ftd:69,btag:51,nbtag:18,reg:160,avg:65.53,txn:229,sc:229,ap:114,gp:8,sk:0,closed:30},
+  {d:'10 Apr',dep:17907.9,wdw:8087.24,ggr:6695.79,ftd:88,btag:64,nbtag:24,reg:229,avg:60.30,txn:297,sc:297,ap:158,gp:18,sk:0,closed:34},
+  {d:'11 Apr',dep:18113.9,wdw:10029.57,ggr:8489.18,ftd:92,btag:63,nbtag:29,reg:226,avg:57.87,txn:313,sc:313,ap:154,gp:20,sk:0,closed:33},
+  {d:'12 Apr',dep:17237.94,wdw:11767.35,ggr:5841.98,ftd:66,btag:47,nbtag:19,reg:125,avg:73.35,txn:235,sc:235,ap:123,gp:7,sk:0,closed:17},
+];
+
+const ALL = [
+  ...JAN.map(r=>({...r,month:'Jan',monthFull:'January'})),
+  ...FEB.map(r=>({...r,month:'Feb',monthFull:'February'})),
+  ...MAR.map(r=>({...r,month:'Mar',monthFull:'March'})),
+  ...APR.map(r=>({...r,month:'Apr',monthFull:'April'})),
+];
+
+// ── TAB SWITCHING ──────────────────────────────────────────────────────────
+function showTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── DAILY TABLE ────────────────────────────────────────────────────────────
+(function buildTable(){
+  const tbody = document.getElementById('allDailyBody');
+  const months = [{rows:JAN,label:'January',cls:'var(--jan)'},{rows:FEB,label:'February',cls:'var(--feb)'},{rows:MAR,label:'March',cls:'var(--mar)'},{rows:APR,label:'April',cls:'var(--blue)'}];
+  months.forEach(({rows,label,cls})=>{
+    const sep = document.createElement('tr');
+    sep.className='month-sep';
+    sep.innerHTML=`<td colspan="12" style="color:${cls}!important">${label}</td>`;
+    tbody.appendChild(sep);
+    rows.forEach(r=>{
+      const tr=document.createElement('tr');
+      const gc=r.ggr>=0?'pos':'neg';
+      const gs=r.ggr>=0?'€'+r.ggr.toLocaleString():'−€'+Math.abs(r.ggr).toLocaleString();
+      tr.innerHTML=`<td>${r.month}</td><td>${r.d}</td><td>€${r.dep.toLocaleString()}</td><td>€${r.wdw.toLocaleString()}</td><td class="${gc}">${gs}</td><td>${r.ftd}</td><td>${r.btag}</td><td>${r.nbtag}</td><td>${r.reg}</td><td>€${r.avg.toFixed(2)}</td><td>${r.txn}</td><td>${r.closed}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+})();
+
+// ── CHARTS ─────────────────────────────────────────────────────────────────
+const BLUE='#4f8ef7',GREEN='#34d399',RED='#f87171',AMBER='#fbbf24',PINK='#f472b6',PURPLE='#a78bfa',TEAL='#2dd4bf',GRAY='#8892a4';
+const JAN_C='#a78bfa',FEB_C='#2dd4bf',MAR_C='#f59e0b';
+const grid='rgba(255,255,255,0.05)',tick='#8892a4';
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tick,font:{size:10},autoSkip:true,maxTicksLimit:18},grid:{display:false}},y:{ticks:{color:tick,font:{size:11}},grid:{color:grid}}}};
+const fmtK=v=>'€'+Math.round(v/1000)+'k';
+
+// ── DATA ENTRY SYSTEM ──────────────────────────────────────────────────────
+const STORAGE_KEY = 'dashboard_extra_days';
+
+function getStoredDays() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+
+function saveStoredDays(days) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(days));
+}
+
+function openModal(prefill) {
+  const overlay = document.getElementById('modalOverlay');
+  overlay.classList.add('open');
+  if (!prefill) {
+    // Default date to today
+    const today = new Date();
+    const y = today.getFullYear();
+    const m = String(today.getMonth()+1).padStart(2,'0');
+    const d = String(today.getDate()).padStart(2,'0');
+    document.getElementById('f_date').value = `${y}-${m}-${d}`;
+    ['f_dep','f_wdw','f_avg','f_txn','f_ftd','f_btag','f_nbtag','f_reg','f_closed','f_sc','f_ap','f_gp','f_sk'].forEach(id=>{
+      document.getElementById(id).value = '';
+    });
+  }
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color || 'var(--green)';
+  t.style.color = color ? '#fff' : '#0d1117';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+function getVal(id, def=0) {
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? def : v;
+}
+
+function saveEntry() {
+  const dateVal = document.getElementById('f_date').value;
+  if (!dateVal) { showToast('Please select a date', 'var(--red)'); return; }
+
+  // Parse date parts directly from the string (avoids timezone shifts)
+  const [yr, mo, dy] = dateVal.split('-').map(Number);
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthFull = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const monthIdx = mo - 1;
+  const day = String(dy).padStart(2,'0');
+  const dLabel = `${day} ${monthNames[monthIdx]}`;
+  const dep = getVal('f_dep');
+  const wdw = getVal('f_wdw');
+  const ggr = dep - wdw;
+
+  const entry = {
+    d: dLabel,
+    month: monthNames[monthIdx],
+    monthFull: monthFull[monthIdx],
+    year: yr,
+    dateKey: dateVal,
+    dep, wdw, ggr,
+    ftd: getVal('f_ftd'),
+    btag: getVal('f_btag'),
+    nbtag: getVal('f_nbtag'),
+    reg: getVal('f_reg'),
+    avg: getVal('f_avg'),
+    txn: getVal('f_txn'),
+    sc: getVal('f_sc'),
+    ap: getVal('f_ap'),
+    gp: getVal('f_gp'),
+    sk: getVal('f_sk'),
+    closed: getVal('f_closed')
+  };
+
+  const days = getStoredDays();
+  const existing = days.findIndex(r=>r.dateKey === dateVal);
+  if (existing >= 0) days[existing] = entry;
+  else days.push(entry);
+  days.sort((a,b)=>a.dateKey.localeCompare(b.dateKey));
+  saveStoredDays(days);
+
+  closeModal();
+  showToast(`Saved: ${dLabel} (GGR: ${ggr>=0?'+':'-'}€${Math.abs(ggr).toLocaleString()})`);
+  rebuildWithNewData();
+}
+
+function exportJSON() {
+  const days = getStoredDays();
+  const blob = new Blob([JSON.stringify({extra_days: days}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dashboard_data_backup.json';
+  a.click();
+  showToast('Backup downloaded!');
+}
+
+// ── MERGE STORED DATA INTO ALL ARRAYS ────────────────────────────────────
+function getMergedData() {
+  const stored = getStoredDays();
+  // Group stored by month label
+  const byMonth = {};
+  stored.forEach(r => {
+    const key = r.month + '_' + r.year;
+    if (!byMonth[key]) byMonth[key] = [];
+    byMonth[key].push(r);
+  });
+
+  // Clone original arrays and append new months
+  let mergedAll = [
+    ...JAN.map(r=>({...r,month:'Jan',monthFull:'January'})),
+    ...FEB.map(r=>({...r,month:'Feb',monthFull:'February'})),
+    ...MAR.map(r=>({...r,month:'Mar',monthFull:'March'})),
+    ...APR.map(r=>({...r,month:'Apr',monthFull:'April'})),
+  ];
+
+  // Add stored entries not already covered by hardcoded data (keyed by dateKey)
+  const existingKeys = new Set(mergedAll.map(r => r.dateKey || '2026-0'+(['Jan','Feb','Mar','Apr'].indexOf(r.month)+1).toString().padStart(2,'0')+'-'+r.d.split(' ')[0]));
+  stored.forEach(r => {
+    if (!existingKeys.has(r.dateKey)) {
+      mergedAll.push(r);
+    }
+  });
+
+  // Sort by dateKey
+  mergedAll.sort((a,b)=>{
+    const da = a.dateKey || '2026-0'+(['Jan','Feb','Mar'].indexOf(a.month)+1).toString().padStart(2,'0')+'-'+a.d.split(' ')[0];
+    const db = b.dateKey || '2026-0'+(['Jan','Feb','Mar'].indexOf(b.month)+1).toString().padStart(2,'0')+'-'+b.d.split(' ')[0];
+    return da.localeCompare(db);
+  });
+
+  return mergedAll;
+}
+
+function getMonthsFromData(allData) {
+  const seen = [];
+  const map = {};
+  allData.forEach(r => {
+    const key = r.monthFull || r.month;
+    if (!map[key]) { map[key] = []; seen.push(key); }
+    map[key].push(r);
+  });
+  return seen.map(k => ({ label: k, rows: map[k] }));
+}
+
+// ── RENDER NEW ENTRIES TABLE ROWS ────────────────────────────────────────
+function rebuildDailyTable() {
+  const stored = getStoredDays();
+  const tbody = document.getElementById('allDailyBody');
+
+  // Remove any previously injected stored rows/separators
+  tbody.querySelectorAll('.stored-row, .stored-sep').forEach(el => el.remove());
+
+  // Build a set of all dateKeys already present in the hardcoded data
+  const hardcodedKeys = new Set([
+    ...JAN.map(r => '2026-01-' + r.d.split(' ')[0]),
+    ...FEB.map(r => '2026-02-' + r.d.split(' ')[0]),
+    ...MAR.map(r => '2026-03-' + r.d.split(' ')[0]),
+    ...APR.map(r => '2026-04-' + r.d.split(' ')[0]),
+  ]);
+
+  // Only render stored entries that are NOT already covered by hardcoded data
+  const newOnly = stored.filter(r => !hardcodedKeys.has(r.dateKey));
+
+  if (newOnly.length === 0) return;
+
+  // Group new-only entries by monthFull, preserving insertion order by dateKey
+  const monthOrder = [];
+  const monthMap = {};
+  newOnly.forEach(r => {
+    if (!monthMap[r.monthFull]) {
+      monthMap[r.monthFull] = [];
+      monthOrder.push(r.monthFull);
+    }
+    monthMap[r.monthFull].push(r);
+  });
+
+  // Render each month group
+  monthOrder.forEach(mFull => {
+    const rows = monthMap[mFull];
+    const sep = document.createElement('tr');
+    sep.className = 'month-sep stored-sep';
+    sep.innerHTML = `<td colspan="12">${mFull}</td>`;
+    tbody.appendChild(sep);
+
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.className = 'stored-row';
+      const gc = r.ggr >= 0 ? 'pos' : 'neg';
+      const gs = r.ggr >= 0 ? '€' + r.ggr.toLocaleString() : '−€' + Math.abs(r.ggr).toLocaleString();
+      tr.innerHTML = `<td>${r.month}</td><td>${r.d}</td><td>€${r.dep.toLocaleString()}</td><td>€${r.wdw.toLocaleString()}</td><td class="${gc}">${gs}</td><td>${r.ftd}</td><td>${r.btag}</td><td>${r.nbtag}</td><td>${r.reg}</td><td>€${parseFloat(r.avg).toFixed(2)}</td><td>${r.txn}</td><td>${r.closed}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+
+  // Update totals footer
+  const allData = getMergedData();
+  const totDep   = allData.reduce((s,r)=>s+r.dep,0);
+  const totWdw   = allData.reduce((s,r)=>s+r.wdw,0);
+  const totGgr   = allData.reduce((s,r)=>s+r.ggr,0);
+  const totFtd   = allData.reduce((s,r)=>s+r.ftd,0);
+  const totBtag  = allData.reduce((s,r)=>s+r.btag,0);
+  const totNbtag = allData.reduce((s,r)=>s+r.nbtag,0);
+  const totReg   = allData.reduce((s,r)=>s+r.reg,0);
+  const totTxn   = allData.reduce((s,r)=>s+r.txn,0);
+  const totClosed= allData.reduce((s,r)=>s+r.closed,0);
+  const avgDep   = (allData.reduce((s,r)=>s+parseFloat(r.avg),0)/allData.length).toFixed(0);
+  const gc = totGgr>=0?'pos':'neg';
+  const gs = totGgr>=0?'€'+totGgr.toLocaleString():'−€'+Math.abs(totGgr).toLocaleString();
+  document.querySelector('tfoot tr').innerHTML = `<td colspan="2">All-Time Totals (${allData.length} days)</td><td>€${totDep.toLocaleString()}</td><td>€${totWdw.toLocaleString()}</td><td class="${gc}">${gs}</td><td>${totFtd}</td><td>${totBtag}</td><td>${totNbtag}</td><td>${totReg}</td><td>~€${avgDep}</td><td>${totTxn}</td><td>${totClosed}</td>`;
+}
+
+// ── MONTH COLOR HELPER ────────────────────────────────────────────────────
+const MONTH_COLORS = ['#a78bfa','#2dd4bf','#f59e0b','#4f8ef7','#f472b6','#34d399','#fb923c','#60a5fa','#a3e635','#f87171','#818cf8','#34d399'];
+function monthColor(monthFull) {
+  const idx = ['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(monthFull);
+  return MONTH_COLORS[idx >= 0 ? idx : 0];
+}
+
+// ── COMPUTE MONTH SUMMARIES FROM ANY DATA ARRAY ───────────────────────────
+function computeMonthSummaries(allData) {
+  const map = {};
+  const order = [];
+  allData.forEach(r => {
+    const k = r.monthFull || r.month;
+    if (!map[k]) { map[k] = []; order.push(k); }
+    map[k].push(r);
+  });
+  return order.map(k => {
+    const rows = map[k];
+    const dep   = rows.reduce((s,r)=>s+r.dep,0);
+    const wdw   = rows.reduce((s,r)=>s+r.wdw,0);
+    const ggr   = rows.reduce((s,r)=>s+r.ggr,0);
+    const ftd   = rows.reduce((s,r)=>s+r.ftd,0);
+    const btag  = rows.reduce((s,r)=>s+r.btag,0);
+    const nbtag = rows.reduce((s,r)=>s+r.nbtag,0);
+    const reg   = rows.reduce((s,r)=>s+r.reg,0);
+    const txn   = rows.reduce((s,r)=>s+r.txn,0);
+    const closed= rows.reduce((s,r)=>s+r.closed,0);
+    const sc    = rows.reduce((s,r)=>s+(r.sc||0),0);
+    const ap    = rows.reduce((s,r)=>s+(r.ap||0),0);
+    const gp    = rows.reduce((s,r)=>s+(r.gp||0),0);
+    const sk    = rows.reduce((s,r)=>s+(r.sk||0),0);
+    const negDays = rows.filter(r=>r.ggr<0).length;
+    const margin = dep>0 ? (ggr/dep*100) : 0;
+    return {label:k, rows, dep, wdw, ggr, ftd, btag, nbtag, reg, txn, closed, sc, ap, gp, sk, negDays, margin, days:rows.length, avgGgr:ggr/rows.length};
+  });
+}
+
+// ── UPDATE LATEST DAY PANEL ────────────────────────────────────────────────
+function updateLatestDayPanel(stored) {
+  const panel = document.getElementById('latestDayPanel');
+  if (!stored.length) { panel.style.display='none'; return; }
+  const r = stored[stored.length-1];
+  panel.style.display = 'block';
+  document.getElementById('ld-date').textContent = r.d + ' ' + (r.year||'');
+  document.getElementById('ld-dep').textContent = '€'+r.dep.toLocaleString();
+  document.getElementById('ld-wdw').textContent = '€'+r.wdw.toLocaleString();
+  const gEl = document.getElementById('ld-ggr');
+  gEl.textContent = (r.ggr>=0?'€':'−€')+Math.abs(r.ggr).toLocaleString();
+  gEl.style.color = r.ggr>=0?'var(--green)':'var(--red)';
+  document.getElementById('ld-ftd').textContent = r.ftd;
+  document.getElementById('ld-reg').textContent = r.reg;
+  document.getElementById('ld-txn').textContent = r.txn;
+  document.getElementById('ld-avg').textContent = '€'+parseFloat(r.avg).toFixed(2);
+  document.getElementById('ld-closed').textContent = r.closed;
+}
+
+// ── UPDATE OVERVIEW KPIs ───────────────────────────────────────────────────
+function updateOverviewKpis(allData, months) {
+  const tot = (key) => allData.reduce((s,r)=>s+(r[key]||0),0);
+  const totDep = tot('dep'), totWdw = tot('wdw'), totGgr = tot('ggr');
+  const totFtd = tot('ftd'), totReg = tot('reg'), totTxn = tot('txn'), totClosed = tot('closed');
+  const n = allData.length;
+  const avgDep = allData.reduce((s,r)=>s+parseFloat(r.avg),0)/n;
+  const margin = totDep>0?(totGgr/totDep*100).toFixed(1):0;
+
+  const fmtM = v => v>=1000000?'€'+(v/1000000).toFixed(2)+'M':'€'+(v/1000).toFixed(0)+'K';
+
+  document.getElementById('kpi-dep').textContent = fmtM(totDep);
+  document.getElementById('kpi-dep-sub').textContent = months.map(m=>m.label.slice(0,3)).join('+') + ' combined';
+  document.getElementById('kpi-wdw').textContent = fmtM(totWdw);
+  document.getElementById('kpi-wdw-sub').textContent = (totWdw/totDep*100).toFixed(1)+'% of deposits';
+  document.getElementById('kpi-ggr').textContent = fmtM(totGgr);
+  document.getElementById('kpi-ggr-sub').textContent = margin+'% blended margin';
+  document.getElementById('kpi-ftd').textContent = totFtd.toLocaleString();
+  document.getElementById('kpi-ftd-sub').textContent = totReg>0?(totFtd/totReg*100).toFixed(0)+'% avg conversion':'—';
+  document.getElementById('kpi-reg').textContent = totReg.toLocaleString();
+  document.getElementById('kpi-reg-sub').textContent = Math.round(totReg/n)+'/day average';
+  document.getElementById('kpi-txn').textContent = totTxn.toLocaleString();
+  document.getElementById('kpi-txn-sub').textContent = Math.round(totTxn/n)+'/day average';
+  document.getElementById('kpi-avg').textContent = '~€'+avgDep.toFixed(0);
+  document.getElementById('kpi-closed').textContent = totClosed.toLocaleString();
+  document.getElementById('kpi-closed-sub').textContent = totFtd>0?(totClosed/totFtd*100).toFixed(0)+'% of FTDs':'—';
+}
+
+// ── UPDATE MONTH COMPARE CARDS ─────────────────────────────────────────────
+function updateMonthCompareCards(months) {
+  const grid = document.getElementById('monthCompareGrid');
+  grid.innerHTML = '';
+  months.forEach((m, i) => {
+    const prev = months[i-1];
+    const depDelta = prev ? ((m.dep-prev.dep)/prev.dep*100).toFixed(0) : null;
+    const ggrDelta = prev ? ((m.ggr-prev.ggr)/Math.abs(prev.ggr)*100).toFixed(0) : null;
+    const ftdDelta = prev ? ((m.ftd-prev.ftd)/prev.ftd*100).toFixed(0) : null;
+    const regDelta = prev ? ((m.reg-prev.reg)/prev.reg*100).toFixed(0) : null;
+    const col = monthColor(m.label);
+    const delta = (v) => {
+      if (v===null) return '';
+      const up = parseFloat(v)>=0;
+      return `<span class="${up?'delta-up':'delta-down'}">${up?'▲':'▼'}${Math.abs(v)}%</span>`;
+    };
+    grid.innerHTML += `
+    <div class="month-card" style="--mc:${col}">
+      <style>.month-card[style*="${col}"]::before{background:${col}}.month-card[style*="${col}"] .month-name{color:${col}}</style>
+      <div class="month-name">${m.label} — ${m.days} days</div>
+      <div class="month-stat"><span class="ms-label">Deposits</span><span class="ms-value">€${m.dep.toLocaleString()} ${delta(depDelta)}</span></div>
+      <div class="month-stat"><span class="ms-label">Withdrawals</span><span class="ms-value">€${m.wdw.toLocaleString()}</span></div>
+      <div class="month-stat"><span class="ms-label">GGR</span><span class="ms-value ${m.ggr>=0?'up':'down'}">${m.ggr>=0?'€':'−€'}${Math.abs(m.ggr).toLocaleString()} ${delta(ggrDelta)}</span></div>
+      <div class="month-stat"><span class="ms-label">FTDs</span><span class="ms-value">${m.ftd.toLocaleString()} ${delta(ftdDelta)}</span></div>
+      <div class="month-stat"><span class="ms-label">Registrations</span><span class="ms-value">${m.reg.toLocaleString()} ${delta(regDelta)}</span></div>
+      <div class="month-stat"><span class="ms-label">Avg GGR/day</span><span class="ms-value">€${Math.round(m.avgGgr).toLocaleString()}</span></div>
+      <div class="month-stat"><span class="ms-label">Negative GGR days</span><span class="ms-value down">${m.negDays} / ${m.days}</span></div>
+    </div>`;
+  });
+}
+
+// ── CHART REGISTRY (so we can destroy+recreate on update) ─────────────────
+const CHARTS = {};
+function makeChart(id, config) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); }
+  CHARTS[id] = new Chart(document.getElementById(id), config);
+}
+
+// ── RENDER ALL CHARTS FROM LIVE DATA ──────────────────────────────────────
+function renderAllCharts(allData, months) {
+  const labels = allData.map(r=>r.d);
+  const shortLabels = allData.map(r=>r.d.split(' ')[0]+' '+r.d.split(' ')[1].slice(0,3));
+  const mLabels = months.map(m=>m.label);
+
+  // ── Overview: daily GGR coloured by month
+  makeChart('q1GgrChart',{
+    type:'bar',
+    data:{labels:shortLabels,datasets:[{
+      data:allData.map(r=>r.ggr),
+      backgroundColor:allData.map(r=>r.ggr>=0?monthColor(r.monthFull||r.month)+'99':RED+'99'),
+      borderColor:allData.map(r=>r.ggr>=0?monthColor(r.monthFull||r.month):RED),
+      borderWidth:1
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:fmtK}}}}
+  });
+
+  // ── Monthly: deposits / withdrawals / GGR
+  makeChart('monthlyBarChart',{
+    type:'bar',
+    data:{labels:mLabels,datasets:[
+      {label:'Deposits',data:months.map(m=>m.dep),backgroundColor:BLUE+'66',borderColor:BLUE,borderWidth:1},
+      {label:'Withdrawals',data:months.map(m=>m.wdw),backgroundColor:PINK+'66',borderColor:PINK,borderWidth:1},
+      {label:'GGR',data:months.map(m=>m.ggr),backgroundColor:GREEN+'99',borderColor:GREEN,borderWidth:1}
+    ]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:fmtK}}}}
+  });
+
+  // ── Monthly: avg GGR/day
+  makeChart('avgGgrChart',{
+    type:'bar',
+    data:{labels:mLabels,datasets:[{
+      data:months.map(m=>Math.round(m.avgGgr)),
+      backgroundColor:months.map(m=>monthColor(m.label)+'99'),
+      borderColor:months.map(m=>monthColor(m.label)),borderWidth:1
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>'€'+v.toLocaleString()}}}}
+  });
+
+  // ── Monthly: margin %
+  makeChart('marginChart',{
+    type:'bar',
+    data:{labels:mLabels,datasets:[{
+      data:months.map(m=>parseFloat(m.margin.toFixed(1))),
+      backgroundColor:months.map(m=>monthColor(m.label)+'99'),
+      borderColor:months.map(m=>monthColor(m.label)),borderWidth:1
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y,min:0,ticks:{...base.scales.y.ticks,callback:v=>v+'%'}}}}
+  });
+
+  // ── Monthly: FTDs B-Tag vs No-Tag
+  makeChart('monthlyFtdChart',{
+    type:'bar',
+    data:{labels:mLabels,datasets:[
+      {label:'B-Tag',data:months.map(m=>m.btag),backgroundColor:BLUE+'99',borderColor:BLUE,borderWidth:1},
+      {label:'No-Tag',data:months.map(m=>m.nbtag),backgroundColor:AMBER+'99',borderColor:AMBER,borderWidth:1}
+    ]},
+    options:{...base,scales:{x:{...base.scales.x,stacked:true,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y,stacked:true}}}
+  });
+
+  // ── Monthly: Registrations vs FTDs
+  makeChart('monthlyRegChart',{
+    type:'bar',
+    data:{labels:mLabels,datasets:[
+      {label:'Registrations',data:months.map(m=>m.reg),backgroundColor:PURPLE+'66',borderColor:PURPLE,borderWidth:1},
+      {label:'FTDs',data:months.map(m=>m.ftd),backgroundColor:TEAL+'99',borderColor:TEAL,borderWidth:1}
+    ]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y}}}
+  });
+
+  // ── Revenue: all GGR bars pos/neg
+  makeChart('allGgrBars',{
+    type:'bar',
+    data:{labels:shortLabels,datasets:[{
+      data:allData.map(r=>r.ggr),
+      backgroundColor:allData.map(r=>r.ggr>=0?GREEN+'99':RED+'99'),
+      borderColor:allData.map(r=>r.ggr>=0?GREEN:RED),borderWidth:1
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:fmtK}}}}
+  });
+
+  // ── Revenue: cumulative GGR
+  let c=0;
+  makeChart('cumulChart',{
+    type:'line',
+    data:{labels:shortLabels,datasets:[{
+      data:allData.map(r=>{c+=r.ggr;return Math.round(c);}),
+      borderColor:GREEN,backgroundColor:GREEN+'18',fill:true,borderWidth:2,pointRadius:1.5,tension:0.3
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:fmtK}}}}
+  });
+
+  // ── Players: daily FTDs stacked
+  makeChart('allFtdChart',{
+    type:'bar',
+    data:{labels:shortLabels,datasets:[
+      {label:'B-Tag',data:allData.map(r=>r.btag),backgroundColor:BLUE+'99',borderColor:BLUE,borderWidth:1},
+      {label:'No-Tag',data:allData.map(r=>r.nbtag),backgroundColor:AMBER+'99',borderColor:AMBER,borderWidth:1}
+    ]},
+    options:{...base,scales:{x:{...base.scales.x,stacked:true,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y,stacked:true}}}
+  });
+
+  // ── Players: registrations vs FTDs line
+  makeChart('allRegChart',{
+    type:'line',
+    data:{labels:shortLabels,datasets:[
+      {data:allData.map(r=>r.reg),borderColor:PURPLE,backgroundColor:'transparent',borderWidth:2,pointRadius:1.5,tension:0.3},
+      {data:allData.map(r=>r.ftd),borderColor:TEAL,backgroundColor:'transparent',borderWidth:2,pointRadius:1.5,tension:0.3,borderDash:[4,3]}
+    ]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y}}}
+  });
+
+  // ── Players: closed accounts
+  makeChart('closedChart',{
+    type:'bar',
+    data:{labels:shortLabels,datasets:[{
+      data:allData.map(r=>r.closed),
+      backgroundColor:allData.map(r=>monthColor(r.monthFull||r.month)+'88'),
+      borderColor:allData.map(r=>monthColor(r.monthFull||r.month)),borderWidth:1
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y}}}
+  });
+
+  // ── Payments: pie
+  const totSc = months.reduce((s,m)=>s+m.sc,0);
+  const totAp = months.reduce((s,m)=>s+m.ap,0);
+  const totGp = months.reduce((s,m)=>s+m.gp,0);
+  const totSk = months.reduce((s,m)=>s+m.sk,0);
+  const totPay = totSc+totAp+totGp+totSk;
+  const pct = v => totPay>0?(v/totPay*100).toFixed(0)+'%':'0%';
+  makeChart('payPieChart',{
+    type:'doughnut',
+    data:{
+      labels:[`Safecharge ${pct(totSc)}`,`Apple Pay ${pct(totAp)}`,`G-Pay ${pct(totGp)}`,`Skrill/Neteller ${pct(totSk)}`],
+      datasets:[{data:[totSc,totAp,totGp,totSk],backgroundColor:[BLUE,GREEN,AMBER,PURPLE],borderWidth:0}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:tick,font:{size:12},boxWidth:12,padding:12}}}}
+  });
+
+  // ── Payments: by month stacked bar
+  makeChart('payByMonthChart',{
+    type:'bar',
+    data:{labels:mLabels,datasets:[
+      {label:'Safecharge',data:months.map(m=>m.sc),backgroundColor:BLUE+'88',borderColor:BLUE,borderWidth:1},
+      {label:'Apple Pay',data:months.map(m=>m.ap),backgroundColor:GREEN+'88',borderColor:GREEN,borderWidth:1},
+      {label:'G-Pay',data:months.map(m=>m.gp),backgroundColor:AMBER+'88',borderColor:AMBER,borderWidth:1},
+      {label:'Neteller+Skrill',data:months.map(m=>m.sk),backgroundColor:PURPLE+'88',borderColor:PURPLE,borderWidth:1}
+    ]},
+    options:{...base,scales:{x:{...base.scales.x,stacked:true,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y,stacked:true}}}
+  });
+
+  // ── Payments: avg deposit line
+  makeChart('avgDepChart',{
+    type:'line',
+    data:{labels:shortLabels,datasets:[{
+      data:allData.map(r=>parseFloat(r.avg)),
+      borderColor:AMBER,backgroundColor:AMBER+'18',fill:true,borderWidth:2,pointRadius:1.5,tension:0.3
+    }]},
+    options:{...base,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,maxTicksLimit:22}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>'€'+v.toFixed(0)}}}}
+  });
+
+  // ── Projections: actuals + 3 scenarios using last month as baseline
+  const lastM = months[months.length-1];
+  const lastGgr = lastM.ggr;
+  const lastDays = lastM.days;
+  const adjDays = 30/lastDays; // normalise next month to 30 days
+  const projLabels = [...mLabels, 'Next +1', 'Next +2', 'Next +3'];
+  const actuals = [...months.map(m=>m.ggr), null, null, null];
+  const cons = [...months.map(()=>null), null, Math.round(lastGgr*adjDays), Math.round(lastGgr*adjDays), Math.round(lastGgr*adjDays)];
+  cons[months.length-1] = lastGgr;
+  const base5 = [...months.map(()=>null), null, Math.round(lastGgr*adjDays*1.05), Math.round(lastGgr*adjDays*1.05**2), Math.round(lastGgr*adjDays*1.05**3)];
+  base5[months.length-1] = lastGgr;
+  const opt = [...months.map(()=>null), null, Math.round(lastGgr*adjDays*1.12), Math.round(lastGgr*adjDays*1.12**2), Math.round(lastGgr*adjDays*1.12**3)];
+  opt[months.length-1] = lastGgr;
+  makeChart('projChart',{
+    type:'line',
+    data:{
+      labels:projLabels,
+      datasets:[
+        {label:'Actuals',data:actuals,borderColor:GREEN,backgroundColor:GREEN+'18',fill:true,borderWidth:2.5,pointRadius:5,tension:0.2},
+        {label:'Conservative',data:cons,borderColor:GRAY,backgroundColor:'transparent',borderWidth:1.5,borderDash:[5,4],pointRadius:4,tension:0.2},
+        {label:'Base +5%',data:base5,borderColor:BLUE,backgroundColor:'transparent',borderWidth:2,pointRadius:5,tension:0.2},
+        {label:'Optimistic +12%',data:opt,borderColor:GREEN,backgroundColor:'transparent',borderWidth:2,pointRadius:5,tension:0.2,borderDash:[3,2]}
+      ]
+    },
+    options:{...base,spanGaps:false,scales:{x:{...base.scales.x,ticks:{...base.scales.x.ticks,font:{size:12}}},y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:fmtK}}}}
+  });
+
+  // ── Update revenue KPI tile overrides
+  const negDaysTotal = allData.filter(r=>r.ggr<0).length;
+  const bestDay = allData.reduce((a,b)=>b.ggr>a.ggr?b:a);
+  const worstDay = allData.reduce((a,b)=>b.ggr<a.ggr?b:a);
+  document.querySelectorAll('#tab-revenue .kpi-value')[0].textContent = '€'+(allData.reduce((s,r)=>s+r.ggr,0)/1000).toFixed(0)+'K';
+  document.querySelectorAll('#tab-revenue .kpi-value')[2].textContent = '€'+Math.round(allData.reduce((s,r)=>s+r.ggr,0)/allData.length).toLocaleString();
+  document.querySelectorAll('#tab-revenue .kpi-value')[3].textContent = '€'+bestDay.ggr.toLocaleString();
+  document.querySelectorAll('#tab-revenue .kpi-sub')[3].textContent = bestDay.d;
+  document.querySelectorAll('#tab-revenue .kpi-value')[4].textContent = '−€'+Math.abs(worstDay.ggr).toLocaleString();
+  document.querySelectorAll('#tab-revenue .kpi-sub')[4].textContent = worstDay.d;
+  document.querySelectorAll('#tab-revenue .kpi-value')[5].textContent = negDaysTotal+'/'+allData.length;
+  document.querySelectorAll('#tab-revenue .kpi-sub')[5].textContent = Math.round(negDaysTotal/allData.length*100)+'% of all days';
+
+  // ── Update players KPI tile overrides
+  const totFtd = allData.reduce((s,r)=>s+r.ftd,0);
+  const totBtag = allData.reduce((s,r)=>s+r.btag,0);
+  const totNbtag = allData.reduce((s,r)=>s+r.nbtag,0);
+  const totReg = allData.reduce((s,r)=>s+r.reg,0);
+  const totClosed = allData.reduce((s,r)=>s+r.closed,0);
+  const n = allData.length;
+  document.querySelectorAll('#tab-players .kpi-value')[0].textContent = totReg.toLocaleString();
+  document.querySelectorAll('#tab-players .kpi-sub')[0].textContent = 'avg '+Math.round(totReg/n)+'/day';
+  document.querySelectorAll('#tab-players .kpi-value')[1].textContent = totFtd.toLocaleString();
+  document.querySelectorAll('#tab-players .kpi-sub')[1].textContent = 'avg '+Math.round(totFtd/n)+'/day';
+  document.querySelectorAll('#tab-players .kpi-value')[2].textContent = totBtag.toLocaleString();
+  document.querySelectorAll('#tab-players .kpi-sub')[2].textContent = totFtd>0?Math.round(totBtag/totFtd*100)+'% of all FTDs':'—';
+  document.querySelectorAll('#tab-players .kpi-value')[3].textContent = totNbtag.toLocaleString();
+  document.querySelectorAll('#tab-players .kpi-sub')[3].textContent = totFtd>0?Math.round(totNbtag/totFtd*100)+'% of all FTDs':'—';
+  document.querySelectorAll('#tab-players .kpi-value')[5].textContent = totClosed.toLocaleString();
+
+  // ── Update payments KPI tiles
+  document.querySelectorAll('#tab-payments .kpi-value')[0].textContent = totSc.toLocaleString();
+  document.querySelectorAll('#tab-payments .kpi-sub')[0].textContent = pct(totSc)+' of txns';
+  document.querySelectorAll('#tab-payments .kpi-value')[1].textContent = totAp.toLocaleString();
+  document.querySelectorAll('#tab-payments .kpi-sub')[1].textContent = pct(totAp)+' of txns';
+  document.querySelectorAll('#tab-payments .kpi-value')[2].textContent = totGp.toLocaleString();
+  document.querySelectorAll('#tab-payments .kpi-sub')[2].textContent = pct(totGp)+' of txns';
+  document.querySelectorAll('#tab-payments .kpi-value')[4].textContent = totSk.toLocaleString();
+  document.querySelectorAll('#tab-payments .kpi-value')[5].textContent = totPay.toLocaleString();
+  document.querySelectorAll('#tab-payments .kpi-sub')[5].textContent = 'avg '+Math.round(totPay/n)+'/day';
+}
+
+// ── MASTER REBUILD ────────────────────────────────────────────────────────
+function rebuildWithNewData() {
+  const stored = getStoredDays();
+  const allData = getMergedData();
+  const months = computeMonthSummaries(allData);
+
+  updateLatestDayPanel(stored);
+  updateOverviewKpis(allData, months);
+  updateMonthCompareCards(months);
+  renderAllCharts(allData, months);
+  rebuildDailyTable();
+}
+
+// On load: initialise everything from merged data
+window.addEventListener('load',()=>{
+  rebuildWithNewData();
+});
+</script>
+</body>
+</html>
